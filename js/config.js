@@ -3,8 +3,8 @@
 // The anon key is meant to be public: the rules in db/schema.sql protect the data.
 // Never put the service_role key here.
 const CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT-ID.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-KEY",
+  SUPABASE_URL: "https://eoattihjjftfydlampun.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_K95XXF0KvRqc6ie0mED3iA_xK0TJ07E",
 
   // How often pages check for new questions, in milliseconds.
   POLL_MS: 3000,
