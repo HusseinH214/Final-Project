@@ -4,13 +4,13 @@
 
 ### `sessions` (one per lecture)
 
-| Field        | Type      | Notes                                   |
-|--------------|-----------|-----------------------------------------|
-| id           | uuid / pk |                                         |
-| join_code    | text      | Short and unique, e.g. `CS101-A7`       |
-| course_name  | text      |                                         |
-| date         | date      |                                         |
-| passcode     | text      | Teacher passcode; store a hash, not plain text |
+| Field          | Type      | Notes                                         |
+|----------------|-----------|-----------------------------------------------|
+| id             | uuid / pk |                                               |
+| join_code      | text      | Short and unique, e.g. `CS101-A7`; goes in the QR code / link |
+| course_name    | text      |                                               |
+| date           | date      |                                               |
+| confused_count | integer   | "I'm lost" presses; starts at 0, so it resets with each new session |
 
 ### `questions`
 
@@ -23,27 +23,40 @@
 | status       | text      | `open` or `resolved`                    |
 | resolved_at  | timestamp | Null until resolved                     |
 | answer       | text      | Optional                                |
-| upvotes      | integer   | Default 0                               |
+| upvotes      | integer   | Default 0; kept in step with the `upvotes` table |
+| hidden       | boolean   | Default false; hidden questions leave the board but stay in history |
+
+### `upvotes` (one row per student per question)
+
+| Field        | Type      | Notes                                   |
+|--------------|-----------|-----------------------------------------|
+| question_id  | fk → questions.id |                                 |
+| student_id   | text      | The random ID from the student's browser |
+
+Primary key is (`question_id`, `student_id`), so a student can upvote a question only once.
+
+### `settings` (a single row)
+
+| Field             | Type | Notes                                            |
+|-------------------|------|--------------------------------------------------|
+| teacher_passcode  | text | Starts as a default passcode; the teacher can change it in Settings. Store a hash, not plain text. |
+
+## Who needs what
+
+- **Students:** no passcode. They open the QR code or link (it contains the join
+  code), choose **Student**, and land on the board with a random anonymous ID.
+- **Teachers:** choose **Teacher** and enter the passcode. It starts as the site's
+  default and can be changed under Settings → Change passcode.
 
 ## Features as queries
 
 | Feature     | Query |
 |-------------|-------|
-| Live board  | questions where `session_id = current` and `status = 'open'` |
-| Resolve     | set `status = 'resolved'`, `resolved_at = now()` (never deleted) |
-| Delete      | professor only; for spam or inappropriate questions |
-| History     | all questions, grouped by session or date |
-| I'm lost    | counter that starts at 0 for each new session |
-
-## Open questions
-
-- **Where does the "I'm lost" count live?** It is not in either table yet. Options: a
-  `confused_count` column on `sessions` (simple, resets per session), or a third
-  `confusion` table of (session_id, student_id, time) so it can decay over time and
-  each student counts once.
-- **Upvoting more than once:** with only a count, one student can upvote many times.
-  An `upvotes(question_id, student_id)` table would stop that.
-- **Delete vs. keep history:** a hard delete removes the question from history. A
-  `deleted` status would hide it and still keep a record.
-- **Passcode:** per session (as above) or per teacher/course? "Change passcode" in
-  settings suggests one passcode that is reused.
+| Live board  | questions where `session_id = current`, `status = 'open'` and `hidden = false` |
+| Resolve     | set `status = 'resolved'`, `resolved_at = now()` |
+| Hide        | set `hidden = true`; off the board, still visible in history |
+| Delete      | remove the question (and its upvotes) for good; it is not in history |
+| Upvote      | insert into `upvotes`; if the row already exists, do nothing; otherwise add 1 to `questions.upvotes` |
+| I'm lost    | add 1 to `sessions.confused_count` |
+| History     | all questions not deleted, grouped by session or date |
+| Change passcode | update `settings.teacher_passcode` |

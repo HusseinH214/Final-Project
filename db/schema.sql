@@ -1,2 +1,3 @@
 -- Database schema. See docs/data-design.md for the field list.
--- TODO: create tables `sessions` and `questions`.
+-- TODO: create tables `sessions`, `questions`, `upvotes` and `settings`,
+--       and insert the default teacher passcode into `settings`.

@@ -1,2 +1,2 @@
-// teacher.js: logic for teacher.html: live board, resolve, delete, settings, confusion indicator, QR code
+// teacher.js: logic for teacher.html: live board, resolve, hide, delete, settings (history, change passcode), confusion indicator, QR code
 // TODO

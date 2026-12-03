@@ -7,9 +7,9 @@ professor sees them live. The data is stored in a hosted database.
 
 See [docs/wireframes/sketch.pdf](docs/wireframes/sketch.pdf).
 
-- **Student:** opens a QR link or types a join code, gets a random anonymous ID, posts
+- **Student:** opens the QR code or link, chooses Student (no passcode), gets a random anonymous ID, posts
   and upvotes questions, and can press **I'm confused**.
-- **Teacher:** enters a passcode, sees open questions with upvote counts, resolves
+- **Teacher:** enters the teacher passcode (a site default they can change), sees open questions with upvote counts, resolves, hides
   or deletes them, watches the confusion indicator, and can view history or change
   the passcode in settings.
 
@@ -19,7 +19,7 @@ See [docs/wireframes/sketch.pdf](docs/wireframes/sketch.pdf).
 index.html          Login / join: pick Student or Teacher
 student.html        Student board: questions, I'm confused, ask box
 teacher-login.html  Teacher passcode screen
-teacher.html        Professor view: questions, resolve/delete, settings, confusion
+teacher.html        Professor view: questions, resolve/hide/delete, settings, confusion
 history.html        Every question, grouped by session or date
 css/styles.css      Shared styles
 js/                 One script per page, plus db.js, config.js, student-id.js
