@@ -1,2 +1,67 @@
-// db.js: all database calls in one place: sessions and questions queries
-// TODO
+// Every database call the site makes, in one place.
+// Pages load supabase-js, then config.js, then this file.
+
+const db = (() => {
+  if (!window.supabase) {
+    throw new Error("supabase-js did not load. Check your internet connection.");
+  }
+  const client = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+  async function run(request) {
+    const { data, error } = await request;
+    if (error) throw new Error(error.message);
+    return data;
+  }
+
+  const rpc = (name, args) => run(client.rpc(name, args));
+
+  return {
+    // ---- sessions
+    async findSessionByCode(code) {
+      const rows = await run(
+        client.from("sessions").select("*").eq("join_code", code.trim().toUpperCase()).limit(1)
+      );
+      return rows[0] || null;
+    },
+
+    getConfusedCount: async (sessionId) =>
+      (await run(client.from("sessions").select("confused_count").eq("id", sessionId).single()))
+        .confused_count,
+
+    listSessions: () =>
+      run(client.from("sessions").select("*").order("date", { ascending: false }).limit(20)),
+
+    // ---- questions (live board: open and not hidden, most upvoted first)
+    openQuestions: (sessionId) =>
+      run(
+        client
+          .from("questions")
+          .select("id, text, created_at, upvotes")
+          .eq("session_id", sessionId)
+          .eq("status", "open")
+          .eq("hidden", false)
+          .order("upvotes", { ascending: false })
+          .order("created_at", { ascending: true })
+      ),
+
+    // ---- student actions
+    askQuestion: (sessionId, text) => rpc("ask_question", { p_session_id: sessionId, p_text: text }),
+    upvote: (questionId, studentId) =>
+      rpc("upvote_question", { p_question_id: questionId, p_student_id: studentId }),
+    pressConfused: (sessionId) => rpc("press_confused", { p_session_id: sessionId }),
+
+    // ---- teacher actions (each one is checked against the passcode on the server)
+    checkPasscode: (passcode) => rpc("check_passcode", { p_passcode: passcode }),
+    createSession: (passcode, courseName) =>
+      rpc("create_session", { p_passcode: passcode, p_course_name: courseName }),
+    resolveQuestion: (passcode, questionId, answer) =>
+      rpc("resolve_question", { p_passcode: passcode, p_question_id: questionId, p_answer: answer || null }),
+    setHidden: (passcode, questionId, hidden) =>
+      rpc("set_question_hidden", { p_passcode: passcode, p_question_id: questionId, p_hidden: hidden }),
+    deleteQuestion: (passcode, questionId) =>
+      rpc("delete_question", { p_passcode: passcode, p_question_id: questionId }),
+    changePasscode: (oldPasscode, newPasscode) =>
+      rpc("change_passcode", { p_old_passcode: oldPasscode, p_new_passcode: newPasscode }),
+    history: (passcode) => rpc("teacher_history", { p_passcode: passcode }),
+  };
+})();

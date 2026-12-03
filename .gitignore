@@ -1,6 +1,5 @@
 # Local secrets (database keys)
 .env
-js/config.local.js
 
 # OS and editor files
 .DS_Store

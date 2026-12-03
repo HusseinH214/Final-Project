@@ -1,3 +1,39 @@
-<!-- Question history
-     All questions, open and resolved, grouped by session or date.
-     TODO: build this page. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Class Q&amp;A: Question history</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="screen wide">
+    <header class="topbar">
+      <div>
+        <h1>Question history</h1>
+        <p class="muted">Every question that was not deleted, including resolved and hidden ones.</p>
+      </div>
+      <a id="back-link" href="teacher.html">← Back</a>
+    </header>
+
+    <div class="row controls">
+      <label for="group-by">Group by</label>
+      <select id="group-by">
+        <option value="session">Session</option>
+        <option value="date">Date asked</option>
+      </select>
+      <label class="check"><input type="checkbox" id="show-hidden" checked> Show hidden</label>
+    </div>
+
+    <p id="message" class="message" role="alert" hidden></p>
+    <div id="groups"></div>
+    <p id="empty" class="muted empty" hidden>No questions yet.</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>

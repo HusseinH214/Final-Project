@@ -1,3 +1,47 @@
-<!-- Student board
-     Live list of open questions + upvotes, the "I'm confused" button, and the "Enter question here" box at the bottom.
-     TODO: build this page. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Class Q&amp;A: Student</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="screen app">
+    <header class="topbar">
+      <div>
+        <h1 id="course">Joining…</h1>
+        <p id="code" class="muted"></p>
+      </div>
+    </header>
+
+    <p id="message" class="message" role="alert" hidden></p>
+
+    <!-- "Questions appear here" -->
+    <section class="board" aria-label="Questions">
+      <ul id="questions" class="question-list"></ul>
+      <p id="empty" class="muted empty" hidden>No questions yet. Ask the first one below.</p>
+    </section>
+
+    <!-- "I'm confused" button -->
+    <div class="confused-wrap">
+      <button id="confused-btn" class="confused" disabled>I'm confused</button>
+      <p id="confused-note" class="muted small" aria-live="polite"></p>
+    </div>
+
+    <!-- "Enter questions here" -->
+    <form id="ask-form" class="ask-bar">
+      <label for="ask-input" class="visually-hidden">Your question</label>
+      <input id="ask-input" maxlength="500" placeholder="Enter your question here" autocomplete="off" disabled required>
+      <button id="ask-btn" disabled>Send</button>
+    </form>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/student-id.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

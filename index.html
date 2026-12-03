@@ -1,6 +1,33 @@
-<!-- Login / Join
-     Landing page: "I am a..." Student or Teacher.
-     Students arrive from a QR code or link that carries the join code (?code=...), choose Student,
-     and go straight to student.html. No passcode for students.
-     Teachers choose Teacher and go to teacher-login.html.
-     TODO: build this page. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Class Q&amp;A</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="screen narrow">
+    <h1>Class Q&amp;A</h1>
+    <p id="joining" class="muted" hidden></p>
+
+    <h2 class="lead">I am a...</h2>
+
+    <!-- Only shown when the page wasn't opened from a QR code or class link. -->
+    <div id="code-row" class="field" hidden>
+      <label for="join-code">Class code (from your professor)</label>
+      <input id="join-code" placeholder="e.g. CS101-A7" autocomplete="off" autocapitalize="characters">
+    </div>
+
+    <div class="role-buttons">
+      <button id="student-btn" class="big">Student</button>
+      <button id="teacher-btn" class="big secondary">Teacher</button>
+    </div>
+
+    <p id="message" class="message" role="alert" hidden></p>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/index.js"></script>
+</body>
+</html>

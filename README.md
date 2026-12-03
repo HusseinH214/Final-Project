@@ -22,8 +22,12 @@ teacher-login.html  Teacher passcode screen
 teacher.html        Professor view: questions, resolve/hide/delete, settings, confusion
 history.html        Every question, grouped by session or date
 css/styles.css      Shared styles
-js/                 One script per page, plus db.js, config.js, student-id.js
-db/schema.sql       Table definitions
+js/                 One script per page, plus shared ones:
+  config.js           Supabase URL/key and timing settings
+  db.js               Every database call
+  common.js           Page helpers and the teacher login
+  student-id.js       Random anonymous student ID
+db/schema.sql       Tables, access rules and database functions
 docs/               Data design and wireframes
 ```
 
@@ -31,8 +35,38 @@ docs/               Data design and wireframes
 
 - Plain HTML, CSS and JavaScript (no build step), hosted on GitHub Pages or a
   similar host.
-- Database: Supabase (Postgres) is the planned choice. Its JS client works from a
-  static page and supports live updates.
+- Database: Supabase (Postgres), called from the browser with supabase-js.
+- Pages check for new questions every 3 seconds (`POLL_MS` in `js/config.js`).
+
+## Setup
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the dashboard, open **SQL Editor**, paste all of [db/schema.sql](db/schema.sql)
+   and click **Run**. Do this once.
+3. Open **Project Settings → API** and copy the **Project URL** and the **anon public**
+   key into [js/config.js](js/config.js). The anon key is meant to be public: the
+   database rules only let the site read questions and call the functions in the
+   schema. Never put the `service_role` key in the site.
+4. Open `index.html` in a browser to try it. For students to join from their phones,
+   the site has to be online: push the repo to GitHub and turn on **GitHub Pages**
+   (Settings → Pages → deploy from `main`). The QR code uses whatever address the
+   teacher page is opened from.
+5. Log in as a teacher with the default passcode **`teacher123`**, then change it under
+   Settings → Change passcode.
+
+## How security works
+
+The browser never writes to the tables directly. Row Level Security only allows
+reading sessions and questions that are not hidden. Every change goes through a
+database function: students can ask, upvote (once each) and press "I'm confused";
+teacher functions (start session, resolve, hide, delete, history, change passcode)
+check the passcode on the server first. The passcode is stored as a bcrypt hash.
+
+## Confusion indicator
+
+The professor view shows how many "I'm confused" presses came in during the last
+5 minutes, and the total for the session. It turns yellow at 1–2 recent presses and
+red at 3 or more. A student can press it once a minute.
 
 ## Data
 
