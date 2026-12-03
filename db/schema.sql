@@ -66,6 +66,11 @@ create policy "anyone can read questions that are not hidden"
 
 -- upvotes and settings have no policies: only the functions below can touch them.
 
+-- Newer Supabase projects don't give the website any table access by default,
+-- so grant exactly what it needs: read sessions and questions, nothing else.
+grant usage on schema public to anon, authenticated;
+grant select on sessions, questions to anon, authenticated;
+
 -- ---------------------------------------------------------------- passcode helpers
 
 create or replace function check_passcode(p_passcode text)
@@ -296,3 +301,19 @@ begin
     order by s.date desc, s.join_code, q.created_at;
 end;
 $$;
+
+-- ---------------------------------------------------------------- function access
+
+-- Let the website call these functions (newer projects don't allow it by default).
+grant execute on function
+  check_passcode(text),
+  ask_question(uuid, text),
+  upvote_question(uuid, text),
+  press_confused(uuid),
+  create_session(text, text),
+  resolve_question(text, uuid, text),
+  set_question_hidden(text, uuid, boolean),
+  delete_question(text, uuid),
+  change_passcode(text, text),
+  teacher_history(text)
+to anon, authenticated;
