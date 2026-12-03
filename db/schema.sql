@@ -1,0 +1,2 @@
+-- Database schema. See docs/data-design.md for the field list.
+-- TODO: create tables `sessions` and `questions`.
