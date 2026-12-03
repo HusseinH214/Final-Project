@@ -272,6 +272,18 @@ begin
 end;
 $$;
 
+-- Delete a whole session for good: its questions and upvotes go with it.
+create or replace function delete_session(p_passcode text, p_session_id uuid)
+returns void
+language plpgsql security definer
+set search_path = public, extensions
+as $$
+begin
+  perform assert_teacher(p_passcode);
+  delete from sessions where id = p_session_id;
+end;
+$$;
+
 -- Every question that was not deleted, hidden ones included, with its session.
 create or replace function teacher_history(p_passcode text)
 returns table (
@@ -314,6 +326,7 @@ grant execute on function
   resolve_question(text, uuid, text),
   set_question_hidden(text, uuid, boolean),
   delete_question(text, uuid),
+  delete_session(text, uuid),
   change_passcode(text, text),
   teacher_history(text)
 to anon, authenticated;

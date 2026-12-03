@@ -24,9 +24,13 @@ const db = (() => {
       return rows[0] || null;
     },
 
-    getConfusedCount: async (sessionId) =>
-      (await run(client.from("sessions").select("confused_count").eq("id", sessionId).single()))
-        .confused_count,
+    // Returns null if the session has been deleted.
+    getConfusedCount: async (sessionId) => {
+      const row = await run(
+        client.from("sessions").select("confused_count").eq("id", sessionId).maybeSingle()
+      );
+      return row ? row.confused_count : null;
+    },
 
     listSessions: () =>
       run(client.from("sessions").select("*").order("date", { ascending: false }).limit(20)),
@@ -60,6 +64,8 @@ const db = (() => {
       rpc("set_question_hidden", { p_passcode: passcode, p_question_id: questionId, p_hidden: hidden }),
     deleteQuestion: (passcode, questionId) =>
       rpc("delete_question", { p_passcode: passcode, p_question_id: questionId }),
+    deleteSession: (passcode, sessionId) =>
+      rpc("delete_session", { p_passcode: passcode, p_session_id: sessionId }),
     changePasscode: (oldPasscode, newPasscode) =>
       rpc("change_passcode", { p_old_passcode: oldPasscode, p_new_passcode: newPasscode }),
     history: (passcode) => rpc("teacher_history", { p_passcode: passcode }),

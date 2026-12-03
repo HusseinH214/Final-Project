@@ -57,6 +57,7 @@ Primary key is (`question_id`, `student_id`), so a student can upvote a question
 | Resolve     | set `status = 'resolved'`, `resolved_at = now()` |
 | Hide        | set `hidden = true`; off the board, still visible in history |
 | Delete      | remove the question (and its upvotes) for good; it is not in history |
+| Delete session | remove the session and all its questions and upvotes for good |
 | Upvote      | insert into `upvotes`; if the row already exists, do nothing; otherwise add 1 to `questions.upvotes` |
 | I'm lost    | add 1 to `sessions.confused_count` |
 | History     | all questions not deleted, grouped by session or date |

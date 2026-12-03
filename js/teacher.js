@@ -37,25 +37,58 @@
       }
     });
 
-    try {
-      const sessions = await db.listSessions();
-      document.getElementById("no-sessions").hidden = sessions.length > 0;
-      recent.replaceChildren(
-        ...sessions.map((s) =>
-          h(
-            "li",
-            {},
+    async function loadRecent() {
+      try {
+        const sessions = await db.listSessions();
+        document.getElementById("no-sessions").hidden = sessions.length > 0;
+        recent.replaceChildren(
+          ...sessions.map((s) =>
             h(
-              "a",
-              { href: `teacher.html?code=${encodeURIComponent(s.join_code)}` },
-              h("strong", {}, s.course_name),
-              ` · ${formatDate(s.date)} · ${s.join_code}`
+              "li",
+              {},
+              h(
+                "a",
+                { href: `teacher.html?code=${encodeURIComponent(s.join_code)}` },
+                h("strong", {}, s.course_name),
+                ` · ${formatDate(s.date)} · ${s.join_code}`
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "secondary danger small-btn",
+                  "aria-label": `Delete session ${s.join_code}`,
+                  onclick: async () => {
+                    if (await deleteSession(s, message)) loadRecent();
+                  },
+                },
+                "Delete"
+              )
             )
           )
-        )
-      );
+        );
+      } catch (err) {
+        handleTeacherError(err, message);
+      }
+    }
+
+    loadRecent();
+  }
+
+  // Asks first, then deletes. Returns true if the session was deleted.
+  async function deleteSession(session, messageEl) {
+    const ok = confirm(
+      `Delete the session ${session.course_name} (${session.join_code}) for good?\n\n` +
+        "All of its questions are deleted too and will not appear in history. " +
+        "Students using its code will no longer be able to join."
+    );
+    if (!ok) return false;
+    try {
+      await db.deleteSession(passcode, session.id);
+      return true;
     } catch (err) {
-      handleTeacherError(err, message);
+      handleTeacherError(err, messageEl);
+      return false;
     }
   }
 
@@ -103,6 +136,11 @@
 
     setUpSettings(els);
     setUpJoinPanel(els, session);
+
+    document.getElementById("delete-session-btn").addEventListener("click", async () => {
+      closeMenus();
+      if (await deleteSession(session, els.message)) location.href = "teacher.html";
+    });
     if (getParam("new")) els.joinPanel.hidden = false;  // just started: show the QR code
 
     // ---- questions
@@ -216,6 +254,15 @@
           db.openQuestions(session.id),
           db.getConfusedCount(session.id),
         ]);
+        if (confused === null) {
+          // Deleted, e.g. from another tab.
+          clearInterval(timer);
+          els.message.replaceChildren("This session was deleted. ", h("a", { href: "teacher.html" }, "Pick another session"));
+          els.message.className = "message error";
+          els.message.hidden = false;
+          list.render([]);
+          return;
+        }
         list.render(questions);
         els.empty.hidden = questions.length > 0;
         updateConfusion(confused);
@@ -225,7 +272,7 @@
     }
 
     refresh(true);
-    setInterval(refresh, CONFIG.POLL_MS);
+    const timer = setInterval(refresh, CONFIG.POLL_MS);
   }
 
   // ================================================================ menus and panels

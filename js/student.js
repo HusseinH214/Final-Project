@@ -70,7 +70,11 @@
 
   async function refresh() {
     try {
-      const questions = await db.openQuestions(session.id);
+      const [questions, stillExists] = await Promise.all([
+        db.openQuestions(session.id),
+        db.getConfusedCount(session.id).then((count) => count !== null),
+      ]);
+      if (!stillExists) return endSession();
       list.render(questions);
       els.empty.hidden = questions.length > 0;
       if (els.message.classList.contains("error")) showMessage(els.message, "");
@@ -93,8 +97,22 @@
     refresh();
   }
 
+  // The professor deleted this session: stop and say so.
+  function endSession() {
+    clearInterval(timer);
+    list.render([]);
+    els.empty.hidden = true;
+    els.input.disabled = els.askBtn.disabled = els.confusedBtn.disabled = true;
+    els.message.replaceChildren(
+      "This class session has ended. ",
+      h("a", { href: "index.html" }, "Join another class")
+    );
+    els.message.className = "message error";
+    els.message.hidden = false;
+  }
+
   refresh();
-  setInterval(refresh, CONFIG.POLL_MS);
+  const timer = setInterval(refresh, CONFIG.POLL_MS);
 
   // ---- asking
 
