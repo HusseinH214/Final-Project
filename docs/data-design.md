@@ -46,7 +46,8 @@ Primary key is (`question_id`, `student_id`), so a student can upvote a question
 - **Students:** no passcode. They open the QR code or link (it contains the join
   code), choose **Student**, and land on the board with a random anonymous ID.
 - **Teachers:** choose **Teacher** and enter the passcode. It starts as the site's
-  default and can be changed under Settings → Change passcode.
+  default and can be changed under Settings → Change passcode. There is one
+  passcode for the whole site, shared by all teachers (fine for a class project).
 
 ## Features as queries
 
