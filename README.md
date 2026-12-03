@@ -39,19 +39,7 @@ docs/               Data design and wireframes
 - Pages check for new questions every 3 seconds (`POLL_MS` in `js/config.js`).
 
 ## Setup
-
-1. Create a free project at [supabase.com](https://supabase.com).
-2. In the dashboard, open **SQL Editor**, paste all of [db/schema.sql](db/schema.sql)
-   and click **Run**. Do this once.
-3. Open **Project Settings → API** and copy the **Project URL** and the **anon public**
-   key into [js/config.js](js/config.js). The anon key is meant to be public: the
-   database rules only let the site read questions and call the functions in the
-   schema. Never put the `service_role` key in the site.
-4. Open `index.html` in a browser to try it. For students to join from their phones,
-   the site has to be online: push the repo to GitHub and turn on **GitHub Pages**
-   (Settings → Pages → deploy from `main`). The QR code uses whatever address the
-   teacher page is opened from.
-5. Log in as a teacher with the default passcode **`teacher123`**, then change it under
+Log in as a teacher with the default passcode **`teacher123`**, then change it under
    Settings → Change passcode.
 
 ## How security works
