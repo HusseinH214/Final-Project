@@ -165,9 +165,12 @@
   els.confusedBtn.addEventListener("click", async () => {
     els.confusedBtn.disabled = true;
     try {
-      await db.pressConfused(session.id);
+      await db.pressConfused(session.id, studentId);
       localStorage.setItem(confusedKey, String(Date.now()));
     } catch (err) {
+      // The server limits each student to one press a minute. If it says we already
+      // pressed (e.g. from another tab), start the cooldown here too.
+      if (/already pressed/i.test(err.message)) localStorage.setItem(confusedKey, String(Date.now()));
       showMessage(els.message, err.message);
     }
     updateConfusedButton();
