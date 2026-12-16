@@ -9,7 +9,6 @@
 
   const els = {
     course: document.getElementById("course"),
-    code: document.getElementById("code"),
     message: document.getElementById("message"),
     list: document.getElementById("questions"),
     empty: document.getElementById("empty"),
@@ -39,12 +38,11 @@
     return;
   }
 
-  els.course.textContent = session.course_name;
-  els.code.textContent = `Class code ${session.join_code}`;
+  showCourseHeading(els.course, session);
   const historyLink = document.getElementById("history-link");
   historyLink.href = `student-history.html?code=${encodeURIComponent(session.join_code)}`;
   historyLink.hidden = false;
-  document.title = `${session.course_name}: Class Q&A`;
+  document.title = `${courseLabel(session)}: Class Q&A`;
   els.input.disabled = els.askBtn.disabled = false;
   setLiveUiVisible(true);
 

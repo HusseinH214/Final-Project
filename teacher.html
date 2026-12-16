@@ -4,24 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Class Q&amp;A: Professor</title>
-  <link rel="stylesheet" href="css/styles.css?v=4">
-  <script src="js/theme.js?v=4"></script>
+  <link rel="stylesheet" href="css/styles.css?v=5">
+  <script src="js/theme.js?v=5"></script>
 </head>
 <body>
-  <!-- Shown when no class session is open: start one or reopen a recent one. -->
+  <!-- Shown when no class is open: open one by course code, or pick one from the list. -->
   <main id="picker" class="screen narrow" hidden>
     <h1>Start class</h1>
     <form id="new-session-form" class="stack">
       <div class="field">
-        <label for="course-name">Course name</label>
-        <input id="course-name" placeholder="e.g. CS101" maxlength="80" required>
+        <label for="course-code">Course code (students join with this)</label>
+        <input id="course-code" placeholder="e.g. CS267" maxlength="40" autocomplete="off" autocapitalize="characters" required>
       </div>
-      <button class="big">Start a new session</button>
+      <div class="field">
+        <label for="course-title">Course title (optional)</label>
+        <input id="course-title" placeholder="e.g. Intro to HCI" maxlength="80" autocomplete="off">
+      </div>
+      <p class="muted small">Each course code has one board for the whole semester. Entering a code you've used before reopens its board.</p>
+      <button class="big">Open class</button>
     </form>
 
-    <h2>Or reopen a recent session</h2>
+    <h2>Your classes</h2>
     <ul id="recent-sessions" class="session-list"></ul>
-    <p id="no-sessions" class="muted" hidden>No sessions yet.</p>
+    <p id="no-sessions" class="muted" hidden>No classes yet.</p>
 
     <p id="picker-message" class="message" role="alert" hidden></p>
     <p class="row">
@@ -35,7 +40,6 @@
     <header class="topbar">
       <div>
         <h1 id="course"></h1>
-        <p class="muted">Class code <strong id="code"></strong></p>
       </div>
       <div class="menu-wrap">
         <button id="settings-btn" type="button" class="secondary" aria-haspopup="true" aria-expanded="false">Settings</button>
@@ -43,8 +47,8 @@
           <a href="history.html">View question history</a>
           <button id="change-pass-btn" type="button">Change passcode</button>
           <button id="show-join-btn" type="button">Show join QR code</button>
-          <a href="teacher.html">Switch session</a>
-          <button id="delete-session-btn" type="button" class="danger">Delete this session</button>
+          <a href="teacher.html">Switch class</a>
+          <button id="delete-session-btn" type="button" class="danger">Delete this class</button>
           <button id="logout-btn" type="button">Log out</button>
         </div>
       </div>
@@ -100,9 +104,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script src="js/config.js?v=4"></script>
-  <script src="js/db.js?v=4"></script>
-  <script src="js/common.js?v=4"></script>
-  <script src="js/teacher.js?v=4"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/db.js?v=5"></script>
+  <script src="js/common.js?v=5"></script>
+  <script src="js/teacher.js?v=5"></script>
 </body>
 </html>

@@ -28,6 +28,7 @@ js/                 One script per page, plus shared ones:
   common.js           Page helpers and the teacher login
   student-id.js       Random anonymous student ID
 db/schema.sql       Tables, access rules and database functions
+db/migrations/      One-time updates for a database made from an older schema.sql
 docs/               Data design and wireframes
 ```
 
@@ -41,6 +42,9 @@ docs/               Data design and wireframes
 ## Setup
 Log in as a teacher with the default passcode **`teacher123`**, then change it under
    Settings → Change passcode.
+
+Already set up with an older version? Run any files in `db/migrations/` you haven't run
+yet, in number order, in the SQL Editor. A fresh project only needs `db/schema.sql`.
 
 ## How security works
 

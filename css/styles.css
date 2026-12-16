@@ -260,6 +260,8 @@ button.secondary.danger { color: var(--danger); border-color: var(--danger); }
 .history-group { margin-bottom: 24px; }
 .history-group h2 { margin-bottom: 2px; }
 .current-tag { margin-left: 8px; vertical-align: middle; }
+/* Course title shown next to the course code in page headings. */
+.course-title { margin-left: 10px; font-size: 0.75em; font-weight: 400; color: var(--muted); }
 .controls input[type="search"] { flex: 1; min-width: 200px; }
 .history-link { padding-top: 6px; white-space: nowrap; }
 

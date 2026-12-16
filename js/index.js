@@ -2,7 +2,8 @@
 // The QR code / class link opens this page as index.html?code=CS101-A7.
 
 (function () {
-  let codeFromLink = (getParam("code") || "").trim().toUpperCase();
+  // Codes ignore case, spaces and dashes: "cs-267" is the same class as "CS267".
+  let codeFromLink = db.normalizeCode(getParam("code"));
   const codeRow = document.getElementById("code-row");
   const codeInput = document.getElementById("join-code");
   const joining = document.getElementById("joining");
@@ -34,7 +35,7 @@
   }
 
   async function joinAsStudent() {
-    const code = codeFromLink || codeInput.value.trim().toUpperCase();
+    const code = codeFromLink || db.normalizeCode(codeInput.value);
     if (!code) {
       showMessage(message, "Enter the class code, or scan the QR code your professor shows.");
       codeInput.focus();

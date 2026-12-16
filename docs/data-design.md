@@ -2,15 +2,18 @@
 
 ## Tables
 
-### `sessions` (one per lecture)
+### `sessions` (one per course code)
+
+Each course code is one board for the whole semester. Opening `CS267` again reopens the
+same board.
 
 | Field          | Type      | Notes                                         |
 |----------------|-----------|-----------------------------------------------|
 | id             | uuid / pk |                                               |
-| join_code      | text      | Short and unique, e.g. `CS101-A7`; goes in the QR code / link |
-| course_name    | text      |                                               |
-| date           | date      |                                               |
-| confused_count | integer   | "I'm lost" presses; starts at 0, so it resets with each new session |
+| join_code      | text      | The course code, unique. Stored without case, spaces or punctuation, so `CS-267`, `cs267` and `cs 267` are all `CS267`. Goes in the QR code / link |
+| course_title   | text      | Optional, e.g. `Intro to HCI`; shown next to the code |
+| date           | date      | When the board was first opened               |
+| confused_count | integer   | "I'm lost" presses, all time. The teacher's indicator shows presses in the last 5 minutes |
 
 ### `questions`
 

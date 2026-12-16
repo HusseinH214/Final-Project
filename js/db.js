@@ -15,12 +15,18 @@ const db = (() => {
 
   const rpc = (name, args) => run(client.rpc(name, args));
 
+  // Course codes ignore case, spaces and punctuation: "CS-267", "cs267" and "cs 267"
+  // are all "CS267". The database stores codes in this form (see db/schema.sql).
+  const normalizeCode = (code) => String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
   return {
-    // ---- sessions
+    normalizeCode,
+
+    // ---- sessions (one per course code)
     async findSessionByCode(code) {
-      const rows = await run(
-        client.from("sessions").select("*").eq("join_code", code.trim().toUpperCase()).limit(1)
-      );
+      const joinCode = normalizeCode(code);
+      if (!joinCode) return null;
+      const rows = await run(client.from("sessions").select("*").eq("join_code", joinCode).limit(1));
       return rows[0] || null;
     },
 
@@ -35,16 +41,20 @@ const db = (() => {
     listSessions: () =>
       run(client.from("sessions").select("*").order("date", { ascending: false }).limit(20)),
 
-    // ---- questions on the live board: every question in the session that isn't hidden.
-    // Open ones come first (most upvoted, then oldest); answered ones stay on the board
-    // below them (most recently answered first) for the rest of the session.
+    // ---- questions on the live board: questions in the session that aren't hidden.
+    // Open ones come first (most upvoted, then oldest). Answered ones stay on the board
+    // below them (most recently answered first) for the rest of the day; since a course
+    // keeps one board all semester, older answered questions are in Past questions.
     async boardQuestions(sessionId) {
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
       const rows = await run(
         client
           .from("questions")
           .select("id, text, created_at, upvotes, status, answer, resolved_at")
           .eq("session_id", sessionId)
           .eq("hidden", false)
+          .or(`status.eq.open,resolved_at.gte."${startOfToday.toISOString()}"`)
       );
       const open = rows
         .filter((q) => q.status === "open")
@@ -55,30 +65,13 @@ const db = (() => {
       return [...open, ...answered];
     },
 
-    // ---- student history: every session of the same course, newest first.
-    // Join codes start with the course name's letters (CS101-A7), so match on that
-    // prefix, then keep only sessions whose course name is the same once spacing
-    // and punctuation are ignored ("CS 101" and "cs101" count as one course).
-    async courseSessions(session) {
-      const prefix = session.join_code.slice(0, session.join_code.lastIndexOf("-"));
-      const rows = await run(
-        client
-          .from("sessions")
-          .select("*")
-          .like("join_code", `${prefix}-%`)
-          .order("date", { ascending: false })
-      );
-      const key = (name) => name.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      return rows.filter((s) => key(s.course_name) === key(session.course_name));
-    },
-
-    // Questions in these sessions that aren't hidden, oldest first.
-    questionsForSessions: (sessionIds) =>
+    // ---- student history: every question in the course that isn't hidden, oldest first.
+    sessionQuestions: (sessionId) =>
       run(
         client
           .from("questions")
           .select("id, session_id, text, created_at, upvotes, status, answer, resolved_at")
-          .in("session_id", sessionIds)
+          .eq("session_id", sessionId)
           .eq("hidden", false)
           .order("created_at", { ascending: true })
       ),
@@ -91,8 +84,9 @@ const db = (() => {
 
     // ---- teacher actions (each one is checked against the passcode on the server)
     checkPasscode: (passcode) => rpc("check_passcode", { p_passcode: passcode }),
-    createSession: (passcode, courseName) =>
-      rpc("create_session", { p_passcode: passcode, p_course_name: courseName }),
+    // Opens the board for a course code, creating it the first time.
+    openSession: (passcode, courseCode, courseTitle) =>
+      rpc("open_session", { p_passcode: passcode, p_course_code: courseCode, p_course_title: courseTitle || null }),
     resolveQuestion: (passcode, questionId, answer) =>
       rpc("resolve_question", { p_passcode: passcode, p_question_id: questionId, p_answer: answer || null }),
     setHidden: (passcode, questionId, hidden) =>

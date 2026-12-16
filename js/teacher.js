@@ -1,13 +1,13 @@
 // teacher.html: the professor's view.
-//   No ?code= in the URL → pick a session (start a new one or reopen a recent one).
-//   teacher.html?code=CS101-A7 → live board, resolve / hide / delete, settings,
+//   No ?code= in the URL → open a class by course code, or pick one from the list.
+//   teacher.html?code=CS267 → live board, resolve / hide / delete, settings,
 //   join QR code, and the confusion indicator.
 
 (async function () {
   const passcode = requireTeacher();
   if (!passcode) return;
 
-  const code = (getParam("code") || "").trim().toUpperCase();
+  const code = db.normalizeCode(getParam("code"));
   if (code) {
     openBoard(code);
   } else {
@@ -29,7 +29,11 @@
       const button = e.target.querySelector("button");
       button.disabled = true;
       try {
-        const session = await db.createSession(passcode, document.getElementById("course-name").value);
+        const session = await db.openSession(
+          passcode,
+          document.getElementById("course-code").value,
+          document.getElementById("course-title").value
+        );
         location.href = `teacher.html?code=${encodeURIComponent(session.join_code)}&new=1`;
       } catch (err) {
         handleTeacherError(err, message);
@@ -49,15 +53,16 @@
               h(
                 "a",
                 { href: `teacher.html?code=${encodeURIComponent(s.join_code)}` },
-                h("strong", {}, s.course_name),
-                ` · ${formatDate(s.date)} · ${s.join_code}`
+                h("strong", {}, s.join_code),
+                s.course_title && ` · ${s.course_title}`,
+                h("span", { class: "muted small" }, ` · since ${formatDate(s.date)}`)
               ),
               h(
                 "button",
                 {
                   type: "button",
                   class: "secondary danger small-btn",
-                  "aria-label": `Delete session ${s.join_code}`,
+                  "aria-label": `Delete class ${s.join_code}`,
                   onclick: async () => {
                     if (await deleteSession(s, message)) loadRecent();
                   },
@@ -78,9 +83,9 @@
   // Asks first, then deletes. Returns true if the session was deleted.
   async function deleteSession(session, messageEl) {
     const ok = confirm(
-      `Delete the session ${session.course_name} (${session.join_code}) for good?\n\n` +
-        "All of its questions are deleted too and will not appear in history. " +
-        "Students using its code will no longer be able to join."
+      `Delete the class ${courseLabel(session)} for good?\n\n` +
+        "Its board and every question from the whole semester are deleted too, and will not appear in history. " +
+        "Students using its code can't join until you open it again."
     );
     if (!ok) return false;
     try {
@@ -98,7 +103,6 @@
     const els = {
       view: document.getElementById("board-view"),
       course: document.getElementById("course"),
-      code: document.getElementById("code"),
       message: document.getElementById("message"),
       list: document.getElementById("questions"),
       empty: document.getElementById("empty"),
@@ -120,19 +124,18 @@
       return handleTeacherError(err, els.message);
     }
     if (!session) {
-      els.course.textContent = "Session not found";
+      els.course.textContent = "Class not found";
       els.message.replaceChildren(
-        `No session has the code ${joinCode}. `,
-        h("a", { href: "teacher.html" }, "Pick another session")
+        `No class has the code ${joinCode}. `,
+        h("a", { href: "teacher.html" }, "Pick another class")
       );
       els.message.className = "message error";
       els.message.hidden = false;
       return;
     }
 
-    els.course.textContent = session.course_name;
-    els.code.textContent = session.join_code;
-    document.title = `${session.course_name}: Professor`;
+    showCourseHeading(els.course, session);
+    document.title = `${courseLabel(session)}: Professor`;
 
     setUpSettings(els);
     setUpJoinPanel(els, session);
@@ -264,7 +267,7 @@
       const minutes = Math.round(CONFIG.CONFUSION_WINDOW_MS / 60000);
 
       els.confusionRecent.textContent = recent;
-      els.confusionDetail.textContent = `in the last ${minutes} min · ${count} total this session`;
+      els.confusionDetail.textContent = `in the last ${minutes} min · ${count} total`;
       els.confusion.classList.toggle("calm", recent === 0);
       els.confusion.classList.toggle("some", recent > 0 && recent < 3);
       els.confusion.classList.toggle("high", recent >= 3);
@@ -283,7 +286,7 @@
         if (confused === null) {
           // Deleted, e.g. from another tab.
           clearInterval(timer);
-          els.message.replaceChildren("This session was deleted. ", h("a", { href: "teacher.html" }, "Pick another session"));
+          els.message.replaceChildren("This class was deleted. ", h("a", { href: "teacher.html" }, "Pick another class"));
           els.message.className = "message error";
           els.message.hidden = false;
           list.render([]);
