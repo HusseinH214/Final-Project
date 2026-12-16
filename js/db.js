@@ -48,6 +48,18 @@ const db = (() => {
           .order("created_at", { ascending: true })
       ),
 
+    // ---- answered questions (resolved and not hidden, most recently resolved first)
+    resolvedQuestions: (sessionId) =>
+      run(
+        client
+          .from("questions")
+          .select("id, text, answer, resolved_at, upvotes")
+          .eq("session_id", sessionId)
+          .eq("status", "resolved")
+          .eq("hidden", false)
+          .order("resolved_at", { ascending: false })
+      ),
+
     // ---- student actions
     askQuestion: (sessionId, text) => rpc("ask_question", { p_session_id: sessionId, p_text: text }),
     upvote: (questionId, studentId) =>
