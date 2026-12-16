@@ -255,19 +255,15 @@
       }
     }
 
-    // ---- confusion indicator: presses in the last few minutes
+    // ---- confusion indicator: presses in the last few minutes.
+    // The database counts them from each press's time, so the number is right even
+    // after a reload or on a second device.
 
-    const samples = [];  // { t, count } readings since this page opened
-
-    function updateConfusion(count) {
-      const now = Date.now();
-      samples.push({ t: now, count });
-      while (samples.length > 1 && samples[1].t <= now - CONFIG.CONFUSION_WINDOW_MS) samples.shift();
-      const recent = count - samples[0].count;
+    function updateConfusion({ recent, total }) {
       const minutes = Math.round(CONFIG.CONFUSION_WINDOW_MS / 60000);
 
       els.confusionRecent.textContent = recent;
-      els.confusionDetail.textContent = `in the last ${minutes} min · ${count} total`;
+      els.confusionDetail.textContent = `in the last ${minutes} min · ${total} total`;
       els.confusion.classList.toggle("calm", recent === 0);
       els.confusion.classList.toggle("some", recent > 0 && recent < 3);
       els.confusion.classList.toggle("high", recent >= 3);
@@ -281,7 +277,7 @@
       try {
         const [questions, confused] = await Promise.all([
           db.boardQuestions(session.id),
-          db.getConfusedCount(session.id),
+          db.confusionStats(session.id),
         ]);
         if (confused === null) {
           // Deleted, e.g. from another tab.

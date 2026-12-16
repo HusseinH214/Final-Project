@@ -80,7 +80,17 @@ const db = (() => {
     askQuestion: (sessionId, text) => rpc("ask_question", { p_session_id: sessionId, p_text: text }),
     upvote: (questionId, studentId) =>
       rpc("upvote_question", { p_question_id: questionId, p_student_id: studentId }),
-    pressConfused: (sessionId) => rpc("press_confused", { p_session_id: sessionId }),
+    pressConfused: (sessionId, studentId) =>
+      rpc("press_confused", { p_session_id: sessionId, p_student_id: studentId }),
+
+    // Confusion indicator: { recent, total } presses, or null if the session was deleted.
+    async confusionStats(sessionId) {
+      const rows = await rpc("confusion_stats", {
+        p_session_id: sessionId,
+        p_window_minutes: Math.round(CONFIG.CONFUSION_WINDOW_MS / 60000),
+      });
+      return rows[0] || null;
+    },
 
     // ---- teacher actions (each one is checked against the passcode on the server)
     checkPasscode: (passcode) => rpc("check_passcode", { p_passcode: passcode }),
