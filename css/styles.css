@@ -259,6 +259,9 @@ button.secondary.danger { color: var(--danger); border-color: var(--danger); }
 .controls { margin: 16px 0; }
 .history-group { margin-bottom: 24px; }
 .history-group h2 { margin-bottom: 2px; }
+.current-tag { margin-left: 8px; vertical-align: middle; }
+.controls input[type="search"] { flex: 1; min-width: 200px; }
+.history-link { padding-top: 6px; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- light / dark toggle */
 

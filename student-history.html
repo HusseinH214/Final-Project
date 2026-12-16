@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Class Q&amp;A: Past questions</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+  <script src="js/theme.js?v=3"></script>
+</head>
+<body>
+  <main class="screen wide">
+    <header class="topbar">
+      <div>
+        <h1 id="title">Past questions</h1>
+        <p id="subtitle" class="muted">Every question asked in this course, with the professor's answers.</p>
+      </div>
+      <a id="back-link" href="index.html">← Back to class</a>
+    </header>
+
+    <div class="row controls">
+      <label for="search" class="visually-hidden">Search questions</label>
+      <input id="search" type="search" placeholder="Search questions and answers" autocomplete="off">
+      <label class="check"><input type="checkbox" id="answered-only"> Answered only</label>
+    </div>
+
+    <p id="message" class="message" role="alert" hidden></p>
+    <div id="groups"></div>
+    <p id="empty" class="muted empty" hidden>No questions yet.</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/db.js?v=3"></script>
+  <script src="js/common.js?v=3"></script>
+  <script src="js/student-history.js?v=3"></script>
+</body>
+</html>

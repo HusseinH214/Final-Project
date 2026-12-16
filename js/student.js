@@ -41,6 +41,9 @@
 
   els.course.textContent = session.course_name;
   els.code.textContent = `Class code ${session.join_code}`;
+  const historyLink = document.getElementById("history-link");
+  historyLink.href = `student-history.html?code=${encodeURIComponent(session.join_code)}`;
+  historyLink.hidden = false;
   document.title = `${session.course_name}: Class Q&A`;
   els.input.disabled = els.askBtn.disabled = false;
 
