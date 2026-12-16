@@ -28,14 +28,14 @@
     showMessage(els.message, err.message);
     return;
   }
+  // Board, "I'm confused" and the question bar only appear for a real, open session.
+  const setLiveUiVisible = (visible) =>
+    document.querySelectorAll(".live-only").forEach((el) => (el.hidden = !visible));
+
+  // No such session (deleted, or a mistyped link): back to the sign-in page,
+  // which shows the message. replace() so Back doesn't return here.
   if (!session) {
-    els.course.textContent = "Class not found";
-    els.message.replaceChildren(
-      `There is no class with the code ${code}. `,
-      h("a", { href: "index.html" }, "Try another code")
-    );
-    els.message.className = "message error";
-    els.message.hidden = false;
+    location.replace(`index.html?missing=${encodeURIComponent(code)}`);
     return;
   }
 
@@ -43,6 +43,7 @@
   els.code.textContent = `Class code ${session.join_code}`;
   document.title = `${session.course_name}: Class Q&A`;
   els.input.disabled = els.askBtn.disabled = false;
+  setLiveUiVisible(true);
 
   const studentId = getStudentId();
 
@@ -98,17 +99,10 @@
   }
 
   // The professor deleted this session: stop and say so.
+  // The professor deleted this session while the student was on it.
   function endSession() {
     clearInterval(timer);
-    list.render([]);
-    els.empty.hidden = true;
-    els.input.disabled = els.askBtn.disabled = els.confusedBtn.disabled = true;
-    els.message.replaceChildren(
-      "This class session has ended. ",
-      h("a", { href: "index.html" }, "Join another class")
-    );
-    els.message.className = "message error";
-    els.message.hidden = false;
+    location.replace(`index.html?ended=${encodeURIComponent(session.join_code)}`);
   }
 
   refresh();
