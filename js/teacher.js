@@ -151,7 +151,7 @@
       const menu = h(
         "div",
         { class: "menu", hidden: true },
-        h("button", { type: "button", onclick: () => startResolve(li) }, "Resolve"),
+        h("button", { type: "button", class: "resolve-btn", onclick: () => startResolve(li) }, "Resolve"),
         h("button", { type: "button", onclick: () => act(() => db.setHidden(passcode, q.id, true)) }, "Hide"),
         h("button", { type: "button", class: "danger", onclick: () => remove(q) }, "Delete")
       );
@@ -175,9 +175,11 @@
         {
           class: "resolve-form row",
           hidden: true,
-          onsubmit: (e) => {
+          onsubmit: async (e) => {
             e.preventDefault();
-            act(() => db.resolveQuestion(passcode, q.id, answerInput.value));
+            if (await act(() => db.resolveQuestion(passcode, q.id, answerInput.value))) {
+              resolveForm.hidden = true;
+            }
           },
         },
         answerInput,
@@ -189,23 +191,44 @@
         "li",
         { class: "card" },
         h("p", { class: "q-text" }, q.text),
-        h("div", { class: "q-side" }, h("div", { class: "menu-wrap" }, moreBtn, menu), h("span", { class: "upvotes" })),
+        h(
+          "div",
+          { class: "q-side" },
+          h("span", { class: "tag resolved" }, "Answered"),
+          h("div", { class: "menu-wrap" }, moreBtn, menu),
+          h("span", { class: "upvotes" })
+        ),
         h("p", { class: "q-meta muted small" }),
+        h("p", { class: "answer" }),
         resolveForm
       );
       return li;
     }
 
+    // Answered questions stay on the board with their answer; "Resolve" becomes "Edit answer".
     function updateCard(li, q) {
+      const answered = q.status === "resolved";
+      li.classList.toggle("is-answered", answered);
+      li.querySelector(".tag").hidden = !answered;
+      li.querySelector(".answer").hidden = !answered;
+      if (answered) fillAnswer(li.querySelector(".answer"), q);
+      li.dataset.answer = q.answer || "";
+      li.querySelector(".resolve-btn").textContent = answered ? "Edit answer" : "Resolve";
       li.querySelector(".upvotes").textContent = `▲ ${q.upvotes}`;
-      li.querySelector(".q-meta").textContent = `Asked ${formatTime(q.created_at)}`;
+      li.querySelector(".q-meta").textContent = answered && q.resolved_at
+        ? `Asked ${formatTime(q.created_at)} · answered ${formatTime(q.resolved_at)}`
+        : `Asked ${formatTime(q.created_at)}`;
     }
 
     function startResolve(li) {
       closeMenus();
       const form = li.querySelector(".resolve-form");
+      const input = form.querySelector("input");
+      const answered = li.classList.contains("is-answered");
+      form.querySelector("button").textContent = answered ? "Save answer" : "Mark resolved";
+      if (answered) input.value = li.dataset.answer;
       form.hidden = false;
-      form.querySelector("input").focus();
+      input.focus();
     }
 
     function remove(q) {
@@ -216,13 +239,16 @@
       if (ok) act(() => db.deleteQuestion(passcode, q.id));
     }
 
+    // Runs a teacher action, then refreshes. Returns true if it worked.
     async function act(action) {
       closeMenus();
       try {
         await action();
         await refresh(true);
+        return true;
       } catch (err) {
         handleTeacherError(err, els.message);
+        return false;
       }
     }
 
@@ -251,7 +277,7 @@
       if (!force && els.list.querySelector(".resolve-form:not([hidden]), .menu:not([hidden])")) return;
       try {
         const [questions, confused] = await Promise.all([
-          db.openQuestions(session.id),
+          db.boardQuestions(session.id),
           db.getConfusedCount(session.id),
         ]);
         if (confused === null) {

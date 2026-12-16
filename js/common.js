@@ -21,6 +21,17 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
+// The "Answer: …" line under an answered question, shared by the student and teacher boards.
+function fillAnswer(el, q) {
+  if (q.answer) {
+    el.replaceChildren(h("strong", {}, "Answer: "), q.answer);
+    el.classList.remove("none");
+  } else {
+    el.textContent = "Answered in class.";
+    el.classList.add("none");
+  }
+}
+
 function showMessage(el, text, kind = "error") {
   el.textContent = text || "";
   el.className = `message ${kind}`;

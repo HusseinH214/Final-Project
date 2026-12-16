@@ -18,9 +18,6 @@
     form: document.getElementById("ask-form"),
     input: document.getElementById("ask-input"),
     askBtn: document.getElementById("ask-btn"),
-    answered: document.getElementById("answered"),
-    answeredCount: document.getElementById("answered-count"),
-    answeredList: document.getElementById("answered-list"),
   };
 
   let session;
@@ -49,7 +46,7 @@
 
   const studentId = getStudentId();
 
-  // ---- live board
+  // ---- live board: open questions first, answered ones stay below them
 
   const list = keyedList(
     els.list,
@@ -59,59 +56,43 @@
         type: "button",
         onclick: () => upvote(q.id, button),
       });
-      return h("li", { class: "card" }, h("p", { class: "q-text" }, q.text), button);
-    },
-    (li, q) => {
-      const button = li.querySelector(".upvote");
-      const voted = getUpvoted().has(q.id);
-      button.textContent = `▲ ${q.upvotes}`;
-      button.disabled = voted;
-      button.classList.toggle("voted", voted);
-      button.setAttribute("aria-label", voted ? `You upvoted this (${q.upvotes})` : `Upvote (${q.upvotes})`);
-    }
-  );
-
-  // ---- answered questions (resolved by the professor, newest first)
-
-  const answeredList = keyedList(
-    els.answeredList,
-    (q) =>
-      h(
+      return h(
         "li",
         { class: "card" },
         h("p", { class: "q-text" }, q.text),
-        h("div", { class: "q-side" }, h("span", { class: "tag resolved" }, "Answered")),
+        h("div", { class: "q-side" }, h("span", { class: "tag resolved" }, "Answered"), button),
         h("p", { class: "answer" })
-      ),
+      );
+    },
     (li, q) => {
-      const answer = li.querySelector(".answer");
-      if (q.answer) {
-        answer.replaceChildren(h("strong", {}, "Answer: "), q.answer);
-        answer.classList.remove("none");
-      } else {
-        answer.textContent = "Answered in class.";
-        answer.classList.add("none");
-      }
+      const answered = q.status === "resolved";
+      const button = li.querySelector(".upvote");
+      const voted = getUpvoted().has(q.id);
+      li.classList.toggle("is-answered", answered);
+      li.querySelector(".tag").hidden = !answered;
+      li.querySelector(".answer").hidden = !answered;
+      if (answered) fillAnswer(li.querySelector(".answer"), q);
+
+      // Answered questions can't be upvoted any more; the button just shows the count.
+      button.textContent = `▲ ${q.upvotes}`;
+      button.disabled = voted || answered;
+      button.classList.toggle("voted", voted);
+      button.setAttribute(
+        "aria-label",
+        answered ? `${q.upvotes} upvotes` : voted ? `You upvoted this (${q.upvotes})` : `Upvote (${q.upvotes})`
+      );
     }
   );
 
-  function renderAnswered(questions) {
-    answeredList.render(questions);
-    els.answeredCount.textContent = questions.length;
-    els.answered.hidden = questions.length === 0;
-  }
-
   async function refresh() {
     try {
-      const [questions, answered, stillExists] = await Promise.all([
-        db.openQuestions(session.id),
-        db.resolvedQuestions(session.id),
+      const [questions, stillExists] = await Promise.all([
+        db.boardQuestions(session.id),
         db.getConfusedCount(session.id).then((count) => count !== null),
       ]);
       if (!stillExists) return endSession();
       list.render(questions);
       els.empty.hidden = questions.length > 0;
-      renderAnswered(answered);
       if (els.message.classList.contains("error")) showMessage(els.message, "");
     } catch (err) {
       showMessage(els.message, `Lost connection: ${err.message}`);
@@ -136,7 +117,6 @@
   function endSession() {
     clearInterval(timer);
     list.render([]);
-    renderAnswered([]);
     els.empty.hidden = true;
     els.input.disabled = els.askBtn.disabled = els.confusedBtn.disabled = true;
     els.message.replaceChildren(

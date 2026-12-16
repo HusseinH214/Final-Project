@@ -35,30 +35,25 @@ const db = (() => {
     listSessions: () =>
       run(client.from("sessions").select("*").order("date", { ascending: false }).limit(20)),
 
-    // ---- questions (live board: open and not hidden, most upvoted first)
-    openQuestions: (sessionId) =>
-      run(
+    // ---- questions on the live board: every question in the session that isn't hidden.
+    // Open ones come first (most upvoted, then oldest); answered ones stay on the board
+    // below them (most recently answered first) for the rest of the session.
+    async boardQuestions(sessionId) {
+      const rows = await run(
         client
           .from("questions")
-          .select("id, text, created_at, upvotes")
+          .select("id, text, created_at, upvotes, status, answer, resolved_at")
           .eq("session_id", sessionId)
-          .eq("status", "open")
           .eq("hidden", false)
-          .order("upvotes", { ascending: false })
-          .order("created_at", { ascending: true })
-      ),
-
-    // ---- answered questions (resolved and not hidden, most recently resolved first)
-    resolvedQuestions: (sessionId) =>
-      run(
-        client
-          .from("questions")
-          .select("id, text, answer, resolved_at, upvotes")
-          .eq("session_id", sessionId)
-          .eq("status", "resolved")
-          .eq("hidden", false)
-          .order("resolved_at", { ascending: false })
-      ),
+      );
+      const open = rows
+        .filter((q) => q.status === "open")
+        .sort((a, b) => b.upvotes - a.upvotes || a.created_at.localeCompare(b.created_at));
+      const answered = rows
+        .filter((q) => q.status === "resolved")
+        .sort((a, b) => (b.resolved_at || "").localeCompare(a.resolved_at || ""));
+      return [...open, ...answered];
+    },
 
     // ---- student actions
     askQuestion: (sessionId, text) => rpc("ask_question", { p_session_id: sessionId, p_text: text }),

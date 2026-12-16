@@ -192,15 +192,11 @@ button.secondary.danger { color: var(--danger); border-color: var(--danger); }
 
 /* ---------------------------------------------------------------- student page */
 
-.answered {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--gap);
-}
-.answered summary { cursor: pointer; font-weight: 600; }
-.answered[open] summary { margin-bottom: var(--gap); }
-.answered .q-text { color: var(--muted); }
+/* Answered questions stay on the board (student and teacher), toned down. */
+.card.is-answered { background: var(--bg); }
+.card.is-answered .q-text { color: var(--muted); }
+.card.is-answered .answer { background: var(--surface); }
+.card.is-answered .upvote:disabled:not(.voted) { opacity: 0.7; }
 .answer.none { color: var(--muted); font-style: italic; }
 
 .confused-wrap { text-align: center; }
