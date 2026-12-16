@@ -55,6 +55,34 @@ const db = (() => {
       return [...open, ...answered];
     },
 
+    // ---- student history: every session of the same course, newest first.
+    // Join codes start with the course name's letters (CS101-A7), so match on that
+    // prefix, then keep only sessions whose course name is the same once spacing
+    // and punctuation are ignored ("CS 101" and "cs101" count as one course).
+    async courseSessions(session) {
+      const prefix = session.join_code.slice(0, session.join_code.lastIndexOf("-"));
+      const rows = await run(
+        client
+          .from("sessions")
+          .select("*")
+          .like("join_code", `${prefix}-%`)
+          .order("date", { ascending: false })
+      );
+      const key = (name) => name.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return rows.filter((s) => key(s.course_name) === key(session.course_name));
+    },
+
+    // Questions in these sessions that aren't hidden, oldest first.
+    questionsForSessions: (sessionIds) =>
+      run(
+        client
+          .from("questions")
+          .select("id, session_id, text, created_at, upvotes, status, answer, resolved_at")
+          .in("session_id", sessionIds)
+          .eq("hidden", false)
+          .order("created_at", { ascending: true })
+      ),
+
     // ---- student actions
     askQuestion: (sessionId, text) => rpc("ask_question", { p_session_id: sessionId, p_text: text }),
     upvote: (questionId, studentId) =>
