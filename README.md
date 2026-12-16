@@ -8,7 +8,7 @@ professor sees them live. The data is stored in a hosted database.
 See [docs/wireframes/sketch.pdf](docs/wireframes/sketch.pdf).
 
 - **Student:** opens the QR code or link, chooses Student (no passcode), gets a random anonymous ID, posts
-  and upvotes questions, and can press **I'm confused**.
+  and upvotes questions (clicking again takes the upvote back), and can press **I'm confused**.
 - **Teacher:** enters the teacher passcode (a site default they can change), sees open questions with upvote counts, resolves, hides
   or deletes them, watches the confusion indicator, and can view history or change
   the passcode in settings.
@@ -50,7 +50,7 @@ yet, in number order, in the SQL Editor. A fresh project only needs `db/schema.s
 
 The browser never writes to the tables directly. Row Level Security only allows
 reading sessions and questions that are not hidden. Every change goes through a
-database function: students can ask, upvote (once each) and press "I'm confused";
+database function: students can ask, upvote (once each, and take it back) and press "I'm confused";
 teacher functions (start session, resolve, hide, delete, history, change passcode)
 check the passcode on the server first. The passcode is stored as a bcrypt hash.
 

@@ -37,6 +37,7 @@ same board.
 | student_id   | text      | The random ID from the student's browser |
 
 Primary key is (`question_id`, `student_id`), so a student can upvote a question only once.
+A student can take their upvote back while the question is open, which deletes their row.
 
 ### `confused_presses` (one row per "I'm confused" press)
 
@@ -71,6 +72,7 @@ Primary key is (`question_id`, `student_id`), so a student can upvote a question
 | Delete      | remove the question (and its upvotes) for good; it is not in history |
 | Delete session | remove the session and all its questions and upvotes for good |
 | Upvote      | insert into `upvotes`; if the row already exists, do nothing; otherwise add 1 to `questions.upvotes` |
+| Remove upvote | delete this student's row from `upvotes`; if there was one, subtract 1 from `questions.upvotes` |
 | I'm lost    | refuse if this student pressed in the last minute; otherwise insert into `confused_presses` and add 1 to `sessions.confused_count` |
 | Confusion indicator | count `confused_presses` for the session in the last 5 minutes, plus `sessions.confused_count` |
 | History     | all questions not deleted, grouped by session or date |

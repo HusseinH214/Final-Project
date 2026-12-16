@@ -80,6 +80,8 @@ const db = (() => {
     askQuestion: (sessionId, text) => rpc("ask_question", { p_session_id: sessionId, p_text: text }),
     upvote: (questionId, studentId) =>
       rpc("upvote_question", { p_question_id: questionId, p_student_id: studentId }),
+    removeUpvote: (questionId, studentId) =>
+      rpc("remove_upvote", { p_question_id: questionId, p_student_id: studentId }),
     pressConfused: (sessionId, studentId) =>
       rpc("press_confused", { p_session_id: sessionId, p_student_id: studentId }),
 
