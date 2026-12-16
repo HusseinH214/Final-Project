@@ -1,5 +1,5 @@
-// student-history.html?code=CS101-A7: every past session of the same course, with its
-// questions and answers. Read-only; hidden questions never appear (the database
+// student-history.html?code=CS267: every question asked in the course this semester,
+// with the professor's answers, grouped by the day it was asked. Read-only; hidden questions never appear (the database
 // doesn't return them to students).
 
 (async function () {
@@ -20,9 +20,7 @@
   };
   els.back.href = `student.html?code=${encodeURIComponent(code)}`;
 
-  let sessions = [];
   let questions = [];
-  let currentId = null;
 
   try {
     const current = await db.findSessionByCode(code);
@@ -32,12 +30,10 @@
       location.replace(`index.html?missing=${encodeURIComponent(code)}`);
       return;
     }
-    currentId = current.id;
-    els.title.textContent = `${current.course_name}: past questions`;
-    document.title = `${current.course_name}: Past questions`;
+    els.title.textContent = `${courseLabel(current)}: past questions`;
+    document.title = `${courseLabel(current)}: Past questions`;
 
-    sessions = await db.courseSessions(current);
-    questions = sessions.length ? await db.questionsForSessions(sessions.map((s) => s.id)) : [];
+    questions = await db.sessionQuestions(current.id);
     render();
   } catch (err) {
     showMessage(els.message, err.message);
@@ -49,22 +45,29 @@
       (!els.answeredOnly.checked || q.status === "resolved") &&
       (!term || q.text.toLowerCase().includes(term) || (q.answer || "").toLowerCase().includes(term));
 
-    const groups = sessions
-      .map((s) => ({ session: s, items: questions.filter((q) => q.session_id === s.id && matches(q)) }))
-      .filter((g) => g.items.length > 0);
+    // One group per day a question was asked (local time), newest day first.
+    const dayOf = (q) => new Date(q.created_at).toLocaleDateString("en-CA");  // YYYY-MM-DD
+    const today = new Date().toLocaleDateString("en-CA");
+    const byDay = new Map();
+    for (const q of questions.filter(matches)) {
+      if (!byDay.has(dayOf(q))) byDay.set(dayOf(q), []);
+      byDay.get(dayOf(q)).push(q);
+    }
+    const groups = [...byDay.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([day, items]) => ({ day, items }));
 
     els.empty.textContent = term || els.answeredOnly.checked ? "No questions match." : "No questions yet.";
     els.empty.hidden = groups.length > 0;
 
     els.groups.replaceChildren(
-      ...groups.map(({ session, items }) => {
+      ...groups.map(({ day, items }) => {
         const answered = items.filter((q) => q.status === "resolved").length;
-        const isCurrent = session.id === currentId;
         return h(
           "section",
           { class: "history-group" },
-          h("h2", {}, formatDate(session.date), isCurrent && h("span", { class: "tag open current-tag" }, "This class")),
-          h("p", { class: "muted small" }, `${session.join_code} · ${items.length} question${items.length === 1 ? "" : "s"}, ${answered} answered`),
+          h("h2", {}, formatDate(day), day === today && h("span", { class: "tag open current-tag" }, "Today")),
+          h("p", { class: "muted small" }, `${items.length} question${items.length === 1 ? "" : "s"}, ${answered} answered`),
           h("ul", { class: "question-list" }, items.map(historyItem))
         );
       })

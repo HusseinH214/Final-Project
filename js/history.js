@@ -37,8 +37,8 @@
       const key = bySession ? q.session_id : localDay;
       if (!groups.has(key)) {
         groups.set(key, {
-          title: bySession ? q.course_name : formatDate(localDay),
-          subtitle: bySession ? `${formatDate(q.session_date)} · ${q.join_code}` : "",
+          title: bySession ? courseLabel(q) : formatDate(localDay),
+          subtitle: bySession ? `Since ${formatDate(q.session_date)}` : "",
           items: [],
         });
       }
@@ -70,8 +70,8 @@
       q.hidden && h("span", { class: "tag hidden-tag" }, "Hidden"),
     ];
     const meta = [
-      showCourse && q.course_name,
-      `Asked ${formatTime(q.created_at)}`,
+      showCourse ? courseLabel(q) : formatDate(new Date(q.created_at).toLocaleDateString("en-CA")),
+      `asked ${formatTime(q.created_at)}`,
       q.resolved_at && `resolved ${formatTime(q.resolved_at)}`,
       `▲ ${q.upvotes}`,
     ].filter(Boolean).join(" · ");

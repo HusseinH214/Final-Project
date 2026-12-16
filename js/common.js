@@ -32,6 +32,19 @@ function fillAnswer(el, q) {
   }
 }
 
+// "CS267 · Intro to HCI", or just "CS267" when there's no title.
+function courseLabel(session) {
+  return session.course_title ? `${session.join_code} · ${session.course_title}` : session.join_code;
+}
+
+// Fill a heading with the course code and, next to it, the title if there is one.
+function showCourseHeading(el, session) {
+  el.replaceChildren(
+    session.join_code,
+    session.course_title ? h("span", { class: "course-title" }, session.course_title) : null
+  );
+}
+
 function showMessage(el, text, kind = "error") {
   el.textContent = text || "";
   el.className = `message ${kind}`;

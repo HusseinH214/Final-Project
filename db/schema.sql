@@ -12,11 +12,13 @@ create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------- tables
 
+-- One session per course code: CS267 is the same board all semester.
 create table sessions (
   id             uuid primary key default gen_random_uuid(),
-  join_code      text not null unique,
-  course_name    text not null,
-  date           date not null default current_date,
+  join_code      text not null unique             -- the course code, standard form: CS267
+                 check (join_code ~ '^[A-Z0-9]{2,20}$'),
+  course_title   text,                            -- optional, e.g. Intro to HCI
+  date           date not null default current_date,  -- when the board was first opened
   confused_count integer not null default 0
 );
 
@@ -228,41 +230,42 @@ $$;
 
 -- ---------------------------------------------------------------- teacher actions
 
--- Makes a session with a join code like CS101-A7 (course letters + 2 random characters).
-create or replace function create_session(p_passcode text, p_course_name text)
+-- Course codes are compared without case, spaces or punctuation:
+-- 'CS-267', 'cs267' and 'cs 267' are all 'CS267'.
+create or replace function normalize_course_code(p_code text)
+returns text
+language sql immutable
+as $$
+  select upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+$$;
+
+-- Open the board for a course code, creating it the first time.
+-- A title, if given, is saved (or replaces the old one); a blank title keeps the old one.
+create or replace function open_session(p_passcode text, p_course_code text, p_course_title text default null)
 returns sessions
 language plpgsql security definer
 set search_path = public, extensions
 as $$
 declare
-  alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';  -- no 0/O or 1/I mix-ups
-  prefix   text;
-  code     text;
-  new_row  sessions;
+  code    text := normalize_course_code(p_course_code);
+  title   text := nullif(trim(coalesce(p_course_title, '')), '');
+  row_out sessions;
 begin
   perform assert_teacher(p_passcode);
 
-  p_course_name := trim(coalesce(p_course_name, ''));
-  if p_course_name = '' then
-    raise exception 'Course name is required';
+  if char_length(code) < 2 or char_length(code) > 20 then
+    raise exception 'Enter a course code of 2 to 20 letters and numbers, like CS267';
+  end if;
+  if char_length(title) > 80 then
+    raise exception 'Course title is too long (80 characters max)';
   end if;
 
-  prefix := left(upper(regexp_replace(p_course_name, '[^A-Za-z0-9]', '', 'g')), 8);
-  if prefix = '' then
-    prefix := 'CLASS';
-  end if;
-
-  loop
-    code := prefix || '-'
-         || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1)
-         || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
-    exit when not exists (select 1 from sessions where join_code = code);
-  end loop;
-
-  insert into sessions (join_code, course_name)
-  values (code, p_course_name)
-  returning * into new_row;
-  return new_row;
+  insert into sessions (join_code, course_title)
+  values (code, title)
+  on conflict (join_code) do update
+    set course_title = coalesce(excluded.course_title, sessions.course_title)
+  returning * into row_out;
+  return row_out;
 end;
 $$;
 
@@ -336,8 +339,8 @@ create or replace function teacher_history(p_passcode text)
 returns table (
   id           uuid,
   session_id   uuid,
-  course_name  text,
   join_code    text,
+  course_title text,
   session_date date,
   text         text,
   created_at   timestamptz,
@@ -353,7 +356,7 @@ as $$
 begin
   perform assert_teacher(p_passcode);
   return query
-    select q.id, q.session_id, s.course_name, s.join_code, s.date,
+    select q.id, q.session_id, s.join_code, s.course_title, s.date,
            q.text, q.created_at, q.status, q.resolved_at, q.answer, q.upvotes, q.hidden
     from questions q
     join sessions s on s.id = q.session_id
@@ -370,7 +373,7 @@ grant execute on function
   upvote_question(uuid, text),
   press_confused(uuid, text),
   confusion_stats(uuid, integer),
-  create_session(text, text),
+  open_session(text, text, text),
   resolve_question(text, uuid, text),
   set_question_hidden(text, uuid, boolean),
   delete_question(text, uuid),
