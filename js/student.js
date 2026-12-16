@@ -41,13 +41,16 @@
 
   els.course.textContent = session.course_name;
   els.code.textContent = `Class code ${session.join_code}`;
+  const historyLink = document.getElementById("history-link");
+  historyLink.href = `student-history.html?code=${encodeURIComponent(session.join_code)}`;
+  historyLink.hidden = false;
   document.title = `${session.course_name}: Class Q&A`;
   els.input.disabled = els.askBtn.disabled = false;
   setLiveUiVisible(true);
 
   const studentId = getStudentId();
 
-  // ---- live board
+  // ---- live board: open questions first, answered ones stay below them
 
   const list = keyedList(
     els.list,
@@ -57,22 +60,38 @@
         type: "button",
         onclick: () => upvote(q.id, button),
       });
-      return h("li", { class: "card" }, h("p", { class: "q-text" }, q.text), button);
+      return h(
+        "li",
+        { class: "card" },
+        h("p", { class: "q-text" }, q.text),
+        h("div", { class: "q-side" }, h("span", { class: "tag resolved" }, "Answered"), button),
+        h("p", { class: "answer" })
+      );
     },
     (li, q) => {
+      const answered = q.status === "resolved";
       const button = li.querySelector(".upvote");
       const voted = getUpvoted().has(q.id);
+      li.classList.toggle("is-answered", answered);
+      li.querySelector(".tag").hidden = !answered;
+      li.querySelector(".answer").hidden = !answered;
+      if (answered) fillAnswer(li.querySelector(".answer"), q);
+
+      // Answered questions can't be upvoted any more; the button just shows the count.
       button.textContent = `▲ ${q.upvotes}`;
-      button.disabled = voted;
+      button.disabled = voted || answered;
       button.classList.toggle("voted", voted);
-      button.setAttribute("aria-label", voted ? `You upvoted this (${q.upvotes})` : `Upvote (${q.upvotes})`);
+      button.setAttribute(
+        "aria-label",
+        answered ? `${q.upvotes} upvotes` : voted ? `You upvoted this (${q.upvotes})` : `Upvote (${q.upvotes})`
+      );
     }
   );
 
   async function refresh() {
     try {
       const [questions, stillExists] = await Promise.all([
-        db.openQuestions(session.id),
+        db.boardQuestions(session.id),
         db.getConfusedCount(session.id).then((count) => count !== null),
       ]);
       if (!stillExists) return endSession();
@@ -98,7 +117,6 @@
     refresh();
   }
 
-  // The professor deleted this session: stop and say so.
   // The professor deleted this session while the student was on it.
   function endSession() {
     clearInterval(timer);
