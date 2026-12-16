@@ -26,13 +26,10 @@
 
   try {
     const current = await db.findSessionByCode(code);
+    // No such class (deleted, or a mistyped link): back to the sign-in page,
+    // which shows the message.
     if (!current) {
-      els.message.replaceChildren(
-        `There is no class with the code ${code}. `,
-        h("a", { href: "index.html" }, "Try another code")
-      );
-      els.message.className = "message error";
-      els.message.hidden = false;
+      location.replace(`index.html?missing=${encodeURIComponent(code)}`);
       return;
     }
     currentId = current.id;
