@@ -56,6 +56,13 @@ The professor view shows how many "I'm confused" presses came in during the last
 5 minutes, and the total for the session. It turns yellow at 1–2 recent presses and
 red at 3 or more. A student can press it once a minute.
 
+## Updating the live site
+
+Browsers keep CSS and JS files for up to 10 minutes, so after an update a page can
+mix new and old files. Every page links them with a version number, like
+`css/styles.css?v=2`. When you change any CSS or JS file, raise that number on all
+pages (find and replace `?v=2` with `?v=3`) so browsers download the new files.
+
 ## Data
 
 See [docs/data-design.md](docs/data-design.md).
