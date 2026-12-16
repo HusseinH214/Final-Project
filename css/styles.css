@@ -168,6 +168,17 @@ button.secondary.danger { color: var(--danger); border-color: var(--danger); }
 
 /* ---------------------------------------------------------------- student page */
 
+.answered {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+.answered summary { cursor: pointer; font-weight: 600; }
+.answered[open] summary { margin-bottom: var(--gap); }
+.answered .q-text { color: var(--muted); }
+.answer.none { color: var(--muted); font-style: italic; }
+
 .confused-wrap { text-align: center; }
 .confused {
   width: 160px;

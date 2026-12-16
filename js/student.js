@@ -18,6 +18,9 @@
     form: document.getElementById("ask-form"),
     input: document.getElementById("ask-input"),
     askBtn: document.getElementById("ask-btn"),
+    answered: document.getElementById("answered"),
+    answeredCount: document.getElementById("answered-count"),
+    answeredList: document.getElementById("answered-list"),
   };
 
   let session;
@@ -68,15 +71,47 @@
     }
   );
 
+  // ---- answered questions (resolved by the professor, newest first)
+
+  const answeredList = keyedList(
+    els.answeredList,
+    (q) =>
+      h(
+        "li",
+        { class: "card" },
+        h("p", { class: "q-text" }, q.text),
+        h("div", { class: "q-side" }, h("span", { class: "tag resolved" }, "Answered")),
+        h("p", { class: "answer" })
+      ),
+    (li, q) => {
+      const answer = li.querySelector(".answer");
+      if (q.answer) {
+        answer.replaceChildren(h("strong", {}, "Answer: "), q.answer);
+        answer.classList.remove("none");
+      } else {
+        answer.textContent = "Answered in class.";
+        answer.classList.add("none");
+      }
+    }
+  );
+
+  function renderAnswered(questions) {
+    answeredList.render(questions);
+    els.answeredCount.textContent = questions.length;
+    els.answered.hidden = questions.length === 0;
+  }
+
   async function refresh() {
     try {
-      const [questions, stillExists] = await Promise.all([
+      const [questions, answered, stillExists] = await Promise.all([
         db.openQuestions(session.id),
+        db.resolvedQuestions(session.id),
         db.getConfusedCount(session.id).then((count) => count !== null),
       ]);
       if (!stillExists) return endSession();
       list.render(questions);
       els.empty.hidden = questions.length > 0;
+      renderAnswered(answered);
       if (els.message.classList.contains("error")) showMessage(els.message, "");
     } catch (err) {
       showMessage(els.message, `Lost connection: ${err.message}`);
@@ -101,6 +136,7 @@
   function endSession() {
     clearInterval(timer);
     list.render([]);
+    renderAnswered([]);
     els.empty.hidden = true;
     els.input.disabled = els.askBtn.disabled = els.confusedBtn.disabled = true;
     els.message.replaceChildren(
