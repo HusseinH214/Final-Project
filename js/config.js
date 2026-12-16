@@ -10,6 +10,7 @@ const CONFIG = {
   POLL_MS: 3000,
 
   // How long a student waits before pressing "I'm confused" again.
+  // The database also enforces 1 minute (press_confused in db/schema.sql); keep them equal.
   CONFUSED_COOLDOWN_MS: 60 * 1000,
 
   // The teacher's confusion indicator counts presses within this window.

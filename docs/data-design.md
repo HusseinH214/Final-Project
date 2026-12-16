@@ -35,6 +35,15 @@
 
 Primary key is (`question_id`, `student_id`), so a student can upvote a question only once.
 
+### `confused_presses` (one row per "I'm confused" press)
+
+| Field        | Type      | Notes                                   |
+|--------------|-----------|-----------------------------------------|
+| id           | bigint / pk |                                       |
+| session_id   | fk → sessions.id |                                  |
+| student_id   | text      | The random ID from the student's browser |
+| pressed_at   | timestamp | Used to count presses in the last few minutes and to allow one press per student a minute |
+
 ### `settings` (a single row)
 
 | Field             | Type | Notes                                            |
@@ -59,6 +68,7 @@ Primary key is (`question_id`, `student_id`), so a student can upvote a question
 | Delete      | remove the question (and its upvotes) for good; it is not in history |
 | Delete session | remove the session and all its questions and upvotes for good |
 | Upvote      | insert into `upvotes`; if the row already exists, do nothing; otherwise add 1 to `questions.upvotes` |
-| I'm lost    | add 1 to `sessions.confused_count` |
+| I'm lost    | refuse if this student pressed in the last minute; otherwise insert into `confused_presses` and add 1 to `sessions.confused_count` |
+| Confusion indicator | count `confused_presses` for the session in the last 5 minutes, plus `sessions.confused_count` |
 | History     | all questions not deleted, grouped by session or date |
 | Change passcode | update `settings.teacher_passcode` |
