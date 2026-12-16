@@ -1,5 +1,6 @@
 // Gives each student a random anonymous ID, kept in this browser so it stays the
-// same across visits. It is only used so a student can't upvote a question twice.
+// same across visits. It is only used so a student can't upvote a question twice
+// (and can take back their own upvote).
 
 const STUDENT_ID_KEY = "qa.studentId";
 const UPVOTED_KEY = "qa.upvoted";
@@ -23,8 +24,9 @@ function getUpvoted() {
   }
 }
 
-function markUpvoted(questionId) {
+function markUpvoted(questionId, voted = true) {
   const upvoted = getUpvoted();
-  upvoted.add(questionId);
+  if (voted) upvoted.add(questionId);
+  else upvoted.delete(questionId);
   localStorage.setItem(UPVOTED_KEY, JSON.stringify([...upvoted]));
 }

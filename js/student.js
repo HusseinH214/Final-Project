@@ -56,7 +56,7 @@
       const button = h("button", {
         class: "upvote",
         type: "button",
-        onclick: () => upvote(q.id, button),
+        onclick: () => toggleUpvote(q.id, button),
       });
       return h(
         "li",
@@ -75,13 +75,21 @@
       li.querySelector(".answer").hidden = !answered;
       if (answered) fillAnswer(li.querySelector(".answer"), q);
 
-      // Answered questions can't be upvoted any more; the button just shows the count.
+      // Click once to upvote, again to take it back. Answered questions can't be
+      // changed any more; the button just shows the count.
+      if (button.classList.contains("busy")) return;  // a click is still being saved
       button.textContent = `▲ ${q.upvotes}`;
-      button.disabled = voted || answered;
+      button.disabled = answered;
       button.classList.toggle("voted", voted);
+      button.setAttribute("aria-pressed", String(voted));
+      button.title = answered ? "" : voted ? "Remove your upvote" : "Upvote";
       button.setAttribute(
         "aria-label",
-        answered ? `${q.upvotes} upvotes` : voted ? `You upvoted this (${q.upvotes})` : `Upvote (${q.upvotes})`
+        answered
+          ? `${q.upvotes} upvotes`
+          : voted
+            ? `You upvoted this (${q.upvotes}). Click to remove your upvote`
+            : `Upvote (${q.upvotes})`
       );
     }
   );
@@ -101,17 +109,21 @@
     }
   }
 
-  async function upvote(questionId, button) {
+  async function toggleUpvote(questionId, button) {
+    const removing = getUpvoted().has(questionId);
     button.disabled = true;
+    button.classList.add("busy");
     try {
-      const count = await db.upvote(questionId, studentId);
-      markUpvoted(questionId);
+      const count = removing
+        ? await db.removeUpvote(questionId, studentId)
+        : await db.upvote(questionId, studentId);
+      markUpvoted(questionId, !removing);
       button.textContent = `▲ ${count}`;
-      button.classList.add("voted");
     } catch (err) {
-      button.disabled = false;
       showMessage(els.message, err.message);
     }
+    button.classList.remove("busy");
+    button.disabled = false;
     refresh();
   }
 
